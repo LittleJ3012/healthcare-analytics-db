@@ -1,0 +1,17 @@
+# Local VS Code settings
+.vscode/
+
+# Credentials and environment variables
+.env
+.env.*
+
+# Temporary SQL queries
+scratch/
+
+# Local database backups
+*.dump
+*.backup
+
+# Operating system files
+.DS_Store
+Thumbs.db
