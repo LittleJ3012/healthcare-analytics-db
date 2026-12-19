@@ -1,0 +1,333 @@
+
+Project Healthcare_Analytics {
+  database_type: 'PostgreSQL'
+  Note: 'Relational database for hospital management, healthcare analytics and data quality using synthetic data.'
+}
+
+// =====================================================
+// HOSPITAL SCHEMA
+// =====================================================
+
+// 01. DOCTORS
+
+Table hospital.doctors {
+  doctor_id bigint [pk, increment]
+  full_name varchar(150) [not null]
+  license_number varchar(20) [not null]
+  license_region varchar(10) [not null]
+  hire_date date [not null]
+  employment_type varchar(30)
+  is_active boolean [not null, default: true]
+
+  indexes {
+    (license_number, license_region) [unique]
+  }
+
+  Note: 'Medical professionals responsible for patient care.'
+}
+
+// 02. SPECIALTIES
+
+Table hospital.specialties {
+  specialty_id integer [pk, increment]
+  specialty_name varchar(100) [not null, unique]
+  description text
+}
+
+// 03. DEPARTMENTS
+
+Table hospital.departments {
+  department_id integer [pk, increment]
+  department_name varchar(100) [not null, unique]
+  department_type varchar(50) [not null]
+  floor_number integer
+  description text
+  is_active boolean [not null, default: true]
+}
+
+// 04. BEDS
+
+Table hospital.beds {
+  bed_id bigint [pk, increment]
+  department_id integer [not null]
+  bed_number varchar(20) [not null]
+  room_number varchar(20) [not null]
+  bed_type varchar(30) [not null]
+  operational_status varchar(20) [not null]
+  activated_at date
+
+  indexes {
+    (department_id, room_number, bed_number) [unique]
+  }
+}
+
+// 05. ADMISSIONS
+
+Table hospital.admissions {
+  admission_id bigint [pk, increment]
+  patient_id bigint [not null]
+  doctor_id bigint [not null]
+  admitted_at timestamptz [not null]
+  discharged_at timestamptz
+  admission_type varchar(30) [not null]
+  discharge_type varchar(30)
+  status varchar(20) [not null]
+  admission_reason text
+}
+
+// 06. BED OCCUPANCIES
+
+Table hospital.bed_occupancies {
+  occupancy_id bigint [pk, increment]
+  admission_id bigint [not null]
+  bed_id bigint [not null]
+  occupied_from timestamptz [not null]
+  occupied_until timestamptz
+  transfer_reason text
+
+  Note: 'Historical bed assignments and transfers during hospital admissions.'
+}
+
+// 07. DOCTOR SPECIALTIES
+
+Table hospital.doctor_specialties {
+  doctor_id bigint [not null]
+  specialty_id integer [not null]
+  certified_at date
+  is_primary boolean [not null, default: false]
+
+  indexes {
+    (doctor_id, specialty_id) [pk]
+  }
+}
+
+// 08. DOCTOR DEPARTMENTS
+
+Table hospital.doctor_departments {
+  doctor_id bigint [not null]
+  department_id integer [not null]
+  assigned_at date [not null]
+  weekly_workload_hours numeric(5,2)
+
+  indexes {
+    (doctor_id, department_id) [pk]
+  }
+}
+
+// =====================================================
+// CLINICAL SCHEMA
+// =====================================================
+
+// 09. PATIENTS
+
+Table clinical.patients {
+  patient_id bigint [pk, increment]
+  full_name varchar(150) [not null]
+  birth_date date [not null]
+  sex varchar(20)
+  blood_type varchar(3)
+  city varchar(100)
+  state varchar(50)
+  registered_at timestamptz [not null, default: `now()`]
+
+  Note: 'Synthetic patient demographic information.'
+}
+
+// 10. APPOINTMENTS
+
+Table clinical.appointments {
+  appointment_id bigint [pk, increment]
+  patient_id bigint [not null]
+  doctor_id bigint [not null]
+  specialty_id integer [not null]
+  department_id integer [not null]
+  scheduled_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+  status varchar(20) [not null]
+  appointment_type varchar(30) [not null]
+  cancellation_reason text
+}
+
+// 11. ENCOUNTERS
+
+Table clinical.encounters {
+  encounter_id bigint [pk, increment]
+  patient_id bigint [not null]
+  doctor_id bigint [not null]
+  department_id integer [not null]
+  specialty_id integer [not null]
+  appointment_id bigint [unique]
+  admission_id bigint
+  encounter_type varchar(30) [not null]
+  arrival_at timestamptz [not null]
+  started_at timestamptz
+  ended_at timestamptz
+  priority_level smallint
+  status varchar(20) [not null]
+  clinical_notes text
+
+  Note: 'Actual clinical encounters, including scheduled visits and emergency care.'
+}
+
+// 12. DIAGNOSES
+
+Table clinical.diagnoses {
+  diagnosis_id integer [pk, increment]
+  icd_code varchar(15) [not null]
+  diagnosis_name varchar(200) [not null]
+  description text
+  icd_version varchar(10) [not null]
+
+  indexes {
+    (icd_code, icd_version) [unique]
+  }
+}
+
+// 13. PROCEDURES
+
+Table clinical.procedures {
+  procedure_id integer [pk, increment]
+  procedure_code varchar(30) [not null, unique]
+  procedure_name varchar(150) [not null]
+  procedure_type varchar(50)
+  estimated_duration integer
+  standard_cost numeric(12,2)
+  description text
+}
+
+// 14. MEDICATIONS
+
+Table clinical.medications {
+  medication_id bigint [pk, increment]
+  medication_name varchar(150) [not null]
+  active_ingredient varchar(150) [not null]
+  dosage_form varchar(50)
+  strength varchar(50)
+  standard_unit_cost numeric(12,2)
+  is_active boolean [not null, default: true]
+}
+
+// 15. PRESCRIPTIONS
+
+Table clinical.prescriptions {
+  prescription_id bigint [pk, increment]
+  encounter_id bigint [not null]
+  prescribed_at timestamptz [not null]
+  status varchar(20) [not null]
+  general_instructions text
+}
+
+// 16. ENCOUNTER DIAGNOSES
+
+Table clinical.encounter_diagnoses {
+  encounter_id bigint [not null]
+  diagnosis_id integer [not null]
+  diagnosed_at timestamptz [not null]
+  diagnosis_type varchar(20) [not null]
+  confirmation_status varchar(30) [not null]
+
+  indexes {
+    (encounter_id, diagnosis_id) [pk]
+  }
+}
+
+// 17. ENCOUNTER PROCEDURES
+
+Table clinical.encounter_procedures {
+  encounter_procedure_id bigint [pk, increment]
+  encounter_id bigint [not null]
+  procedure_id integer [not null]
+  performed_at timestamptz
+  actual_duration integer
+  actual_cost numeric(12,2)
+  status varchar(20) [not null]
+
+  Note: 'Individual procedure occurrences. The same procedure may occur multiple times during an encounter.'
+}
+
+// 18. PRESCRIPTION ITEMS
+
+Table clinical.prescription_items {
+  prescription_item_id bigint [pk, increment]
+  prescription_id bigint [not null]
+  medication_id bigint [not null]
+  dosage varchar(100) [not null]
+  frequency varchar(100) [not null]
+  route varchar(50)
+  duration_days integer
+  quantity numeric(10,2)
+}
+
+// =====================================================
+// RELATIONSHIPS
+// =====================================================
+
+// HOSPITAL RELATIONSHIPS
+
+Ref: hospital.beds.department_id > hospital.departments.department_id
+
+Ref: hospital.admissions.patient_id > clinical.patients.patient_id
+
+Ref: hospital.admissions.doctor_id > hospital.doctors.doctor_id
+
+Ref: hospital.bed_occupancies.admission_id > hospital.admissions.admission_id
+
+Ref: hospital.bed_occupancies.bed_id > hospital.beds.bed_id
+
+// DOCTOR - SPECIALTY (N:N)
+
+Ref: hospital.doctor_specialties.doctor_id > hospital.doctors.doctor_id
+
+Ref: hospital.doctor_specialties.specialty_id > hospital.specialties.specialty_id
+
+// DOCTOR - DEPARTMENT (N:N)
+
+Ref: hospital.doctor_departments.doctor_id > hospital.doctors.doctor_id
+
+Ref: hospital.doctor_departments.department_id > hospital.departments.department_id
+
+// APPOINTMENT RELATIONSHIPS
+
+Ref: clinical.appointments.patient_id > clinical.patients.patient_id
+
+Ref: clinical.appointments.doctor_id > hospital.doctors.doctor_id
+
+Ref: clinical.appointments.specialty_id > hospital.specialties.specialty_id
+
+Ref: clinical.appointments.department_id > hospital.departments.department_id
+
+// ENCOUNTER RELATIONSHIPS
+
+Ref: clinical.encounters.patient_id > clinical.patients.patient_id
+
+Ref: clinical.encounters.doctor_id > hospital.doctors.doctor_id
+
+Ref: clinical.encounters.department_id > hospital.departments.department_id
+
+Ref: clinical.encounters.specialty_id > hospital.specialties.specialty_id
+
+Ref: clinical.appointments.appointment_id - clinical.encounters.appointment_id
+
+Ref: clinical.encounters.admission_id > hospital.admissions.admission_id
+
+// ENCOUNTER - DIAGNOSIS (N:N)
+
+Ref: clinical.encounter_diagnoses.encounter_id > clinical.encounters.encounter_id
+
+Ref: clinical.encounter_diagnoses.diagnosis_id > clinical.diagnoses.diagnosis_id
+
+// ENCOUNTER - PROCEDURE (N:N)
+
+Ref: clinical.encounter_procedures.encounter_id > clinical.encounters.encounter_id
+
+Ref: clinical.encounter_procedures.procedure_id > clinical.procedures.procedure_id
+
+// PRESCRIPTION RELATIONSHIPS
+
+Ref: clinical.prescriptions.encounter_id > clinical.encounters.encounter_id
+
+// PRESCRIPTION - MEDICATION (N:N)
+
+Ref: clinical.prescription_items.prescription_id > clinical.prescriptions.prescription_id
+
+Ref: clinical.prescription_items.medication_id > clinical.medications.medication_id
