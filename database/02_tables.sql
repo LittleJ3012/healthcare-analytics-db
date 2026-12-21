@@ -1,16 +1,69 @@
 
--- 01. SPECIALTY
+-- PROJECT: HEALTHCARE ANALYTICS DATABASE
+-- FILE: 02_tables.sql
+-- DATABASE MANAGEMENT SYSTEM: PostgreSQL
 
-CREATE TABLE Specialty (
+-- Description:
+-- Creation of the relational database tables, including
+-- primary keys, foreign keys and basic integrity constraints.
+
+-- Schemas:
+--   hospital: Hospital infrastructure and medical staff.
+--   clinical: Patient information and clinical records.
+-- Total tables: 18
+-- Hospital tables: 8
+-- Clinical tables: 10
+-- Prerequisite: Execute 01_schema.sql before this script.
+
+
+-- 01. DOCTOR
+-- ============================================================
+
+CREATE TABLE hospital.Doctor (
+    doctor_id BIGINT PRIMARY KEY,
+    full_name VARCHAR(150) NOT NULL,
+    license_number VARCHAR(20) NOT NULL,
+    license_region VARCHAR(10) NOT NULL,
+    hire_date DATE NOT NULL,
+    employment_type VARCHAR(30),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+
+    UNIQUE (license_number, license_region)
+);
+
+
+-- ============================================================
+-- 02. PATIENT
+-- ============================================================
+
+CREATE TABLE clinical.Patient (
+    patient_id BIGINT PRIMARY KEY,
+    full_name VARCHAR(150) NOT NULL,
+    birth_date DATE NOT NULL,
+    sex VARCHAR(20),
+    blood_type VARCHAR(3),
+    city VARCHAR(100),
+    state VARCHAR(50),
+    registered_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+
+-- ============================================================
+-- 03. SPECIALTY
+-- ============================================================
+
+CREATE TABLE hospital.Specialty (
     specialty_id INTEGER PRIMARY KEY,
     specialty_name VARCHAR(100) NOT NULL UNIQUE,
     description TEXT
 );
 
 
--- 02. DEPARTMENT
+-- ============================================================
+-- 04. DEPARTMENT
+-- ============================================================
 
-CREATE TABLE Department (
+CREATE TABLE hospital.Department (
     department_id INTEGER PRIMARY KEY,
     department_name VARCHAR(100) NOT NULL UNIQUE,
     department_type VARCHAR(50) NOT NULL,
@@ -20,9 +73,11 @@ CREATE TABLE Department (
 );
 
 
--- 03. BED
+-- ============================================================
+-- 05. BED
+-- ============================================================
 
-CREATE TABLE Bed (
+CREATE TABLE hospital.Bed (
     bed_id BIGINT PRIMARY KEY,
     department_id INTEGER NOT NULL,
     bed_number VARCHAR(20) NOT NULL,
@@ -34,13 +89,15 @@ CREATE TABLE Bed (
     UNIQUE (department_id, room_number, bed_number),
 
     FOREIGN KEY (department_id)
-        REFERENCES Department(department_id)
+        REFERENCES hospital.Department(department_id)
 );
 
 
--- 04. DIAGNOSIS
+-- ============================================================
+-- 06. DIAGNOSIS
+-- ============================================================
 
-CREATE TABLE Diagnosis (
+CREATE TABLE clinical.Diagnosis (
     diagnosis_id INTEGER PRIMARY KEY,
     icd_code VARCHAR(15) NOT NULL,
     diagnosis_name VARCHAR(200) NOT NULL,
@@ -51,9 +108,11 @@ CREATE TABLE Diagnosis (
 );
 
 
--- 05. PROCEDURE
+-- ============================================================
+-- 07. PROCEDURE
+-- ============================================================
 
-CREATE TABLE Procedure (
+CREATE TABLE clinical.Procedure (
     procedure_id INTEGER PRIMARY KEY,
     procedure_code VARCHAR(30) NOT NULL UNIQUE,
     procedure_name VARCHAR(150) NOT NULL,
@@ -67,9 +126,11 @@ CREATE TABLE Procedure (
 );
 
 
--- 06. MEDICATION
+-- ============================================================
+-- 08. MEDICATION
+-- ============================================================
 
-CREATE TABLE Medication (
+CREATE TABLE clinical.Medication (
     medication_id BIGINT PRIMARY KEY,
     medication_name VARCHAR(150) NOT NULL,
     active_ingredient VARCHAR(150) NOT NULL,
@@ -82,9 +143,12 @@ CREATE TABLE Medication (
 );
 
 
--- 07. DOCTOR_SPECIALTIES
+-- ============================================================
+-- 09. DOCTOR_SPECIALTIES
+-- Associative table: Doctor and Specialty (N:N)
+-- ============================================================
 
-CREATE TABLE Doctor_specialties (
+CREATE TABLE hospital.Doctor_specialties (
     doctor_id BIGINT NOT NULL,
     specialty_id INTEGER NOT NULL,
     certified_at DATE,
@@ -93,16 +157,19 @@ CREATE TABLE Doctor_specialties (
     PRIMARY KEY (doctor_id, specialty_id),
 
     FOREIGN KEY (doctor_id)
-        REFERENCES Doctor(doctor_id),
+        REFERENCES hospital.Doctor(doctor_id),
 
     FOREIGN KEY (specialty_id)
-        REFERENCES Specialty(specialty_id)
+        REFERENCES hospital.Specialty(specialty_id)
 );
 
 
--- 08. DOCTOR_DEPARTMENTS
+-- ============================================================
+-- 10. DOCTOR_DEPARTMENTS
+-- Associative table: Doctor and Department (N:N)
+-- ============================================================
 
-CREATE TABLE Doctor_departments (
+CREATE TABLE hospital.Doctor_departments (
     doctor_id BIGINT NOT NULL,
     department_id INTEGER NOT NULL,
     assigned_at DATE NOT NULL,
@@ -111,18 +178,20 @@ CREATE TABLE Doctor_departments (
     PRIMARY KEY (doctor_id, department_id),
 
     FOREIGN KEY (doctor_id)
-        REFERENCES Doctor(doctor_id),
+        REFERENCES hospital.Doctor(doctor_id),
 
     FOREIGN KEY (department_id)
-        REFERENCES Department(department_id),
+        REFERENCES hospital.Department(department_id),
 
     CHECK (weekly_workload_hours BETWEEN 0 AND 168)
 );
 
 
--- 09. ADMISSION
+-- ============================================================
+-- 11. ADMISSION
+-- ============================================================
 
-CREATE TABLE Admission (
+CREATE TABLE hospital.Admission (
     admission_id BIGINT PRIMARY KEY,
     patient_id BIGINT NOT NULL,
     doctor_id BIGINT NOT NULL,
@@ -134,18 +203,20 @@ CREATE TABLE Admission (
     admission_reason TEXT,
 
     FOREIGN KEY (patient_id)
-        REFERENCES Patient(patient_id),
+        REFERENCES clinical.Patient(patient_id),
 
     FOREIGN KEY (doctor_id)
-        REFERENCES Doctor(doctor_id),
+        REFERENCES hospital.Doctor(doctor_id),
 
     CHECK (discharged_at >= admitted_at)
 );
 
 
--- 10. BED_OCCUPANCY
+-- ============================================================
+-- 12. BED_OCCUPANCY
+-- ============================================================
 
-CREATE TABLE Bed_Occupancy (
+CREATE TABLE hospital.Bed_Occupancy (
     occupancy_id BIGINT PRIMARY KEY,
     admission_id BIGINT NOT NULL,
     bed_id BIGINT NOT NULL,
@@ -154,18 +225,20 @@ CREATE TABLE Bed_Occupancy (
     transfer_reason TEXT,
 
     FOREIGN KEY (admission_id)
-        REFERENCES Admission(admission_id),
+        REFERENCES hospital.Admission(admission_id),
 
     FOREIGN KEY (bed_id)
-        REFERENCES Bed(bed_id),
+        REFERENCES hospital.Bed(bed_id),
 
     CHECK (occupied_until > occupied_from)
 );
 
 
--- 11. APPOINTMENT
+-- ============================================================
+-- 13. APPOINTMENT
+-- ============================================================
 
-CREATE TABLE Appointment (
+CREATE TABLE clinical.Appointment (
     appointment_id BIGINT PRIMARY KEY,
     patient_id BIGINT NOT NULL,
     doctor_id BIGINT NOT NULL,
@@ -186,22 +259,24 @@ CREATE TABLE Appointment (
     )),
 
     FOREIGN KEY (patient_id)
-        REFERENCES Patient(patient_id),
+        REFERENCES clinical.Patient(patient_id),
 
     FOREIGN KEY (doctor_id)
-        REFERENCES Doctor(doctor_id),
+        REFERENCES hospital.Doctor(doctor_id),
 
     FOREIGN KEY (specialty_id)
-        REFERENCES Specialty(specialty_id),
+        REFERENCES hospital.Specialty(specialty_id),
 
     FOREIGN KEY (department_id)
-        REFERENCES Department(department_id)
+        REFERENCES hospital.Department(department_id)
 );
 
 
--- 12. ENCOUNTER
+-- ============================================================
+-- 14. ENCOUNTER
+-- ============================================================
 
-CREATE TABLE Encounter (
+CREATE TABLE clinical.Encounter (
     encounter_id BIGINT PRIMARY KEY,
     patient_id BIGINT NOT NULL,
     doctor_id BIGINT NOT NULL,
@@ -218,22 +293,22 @@ CREATE TABLE Encounter (
     clinical_notes TEXT,
 
     FOREIGN KEY (patient_id)
-        REFERENCES Patient(patient_id),
+        REFERENCES clinical.Patient(patient_id),
 
     FOREIGN KEY (doctor_id)
-        REFERENCES Doctor(doctor_id),
+        REFERENCES hospital.Doctor(doctor_id),
 
     FOREIGN KEY (department_id)
-        REFERENCES Department(department_id),
+        REFERENCES hospital.Department(department_id),
 
     FOREIGN KEY (specialty_id)
-        REFERENCES Specialty(specialty_id),
+        REFERENCES hospital.Specialty(specialty_id),
 
     FOREIGN KEY (appointment_id)
-        REFERENCES Appointment(appointment_id),
+        REFERENCES clinical.Appointment(appointment_id),
 
     FOREIGN KEY (admission_id)
-        REFERENCES Admission(admission_id),
+        REFERENCES hospital.Admission(admission_id),
 
     CHECK (started_at >= arrival_at),
     CHECK (ended_at >= started_at),
@@ -241,9 +316,12 @@ CREATE TABLE Encounter (
 );
 
 
--- 13. ENCOUNTER_DIAGNOSES
+-- ============================================================
+-- 15. ENCOUNTER_DIAGNOSES
+-- Associative table: Encounter and Diagnosis (N:N)
+-- ============================================================
 
-CREATE TABLE Encounter_diagnoses (
+CREATE TABLE clinical.Encounter_diagnoses (
     encounter_id BIGINT NOT NULL,
     diagnosis_id INTEGER NOT NULL,
     diagnosed_at TIMESTAMPTZ NOT NULL,
@@ -253,16 +331,19 @@ CREATE TABLE Encounter_diagnoses (
     PRIMARY KEY (encounter_id, diagnosis_id),
 
     FOREIGN KEY (encounter_id)
-        REFERENCES Encounter(encounter_id),
+        REFERENCES clinical.Encounter(encounter_id),
 
     FOREIGN KEY (diagnosis_id)
-        REFERENCES Diagnosis(diagnosis_id)
+        REFERENCES clinical.Diagnosis(diagnosis_id)
 );
 
 
--- 14. ENCOUNTER_PROCEDURES
+-- ============================================================
+-- 16. ENCOUNTER_PROCEDURES
+-- Associative table: Encounter and Procedure (N:N)
+-- ============================================================
 
-CREATE TABLE Encounter_procedures (
+CREATE TABLE clinical.Encounter_procedures (
     encounter_procedure_id BIGINT PRIMARY KEY,
     encounter_id BIGINT NOT NULL,
     procedure_id INTEGER NOT NULL,
@@ -272,19 +353,21 @@ CREATE TABLE Encounter_procedures (
     status VARCHAR(20) NOT NULL,
 
     FOREIGN KEY (encounter_id)
-        REFERENCES Encounter(encounter_id),
+        REFERENCES clinical.Encounter(encounter_id),
 
     FOREIGN KEY (procedure_id)
-        REFERENCES Procedure(procedure_id),
+        REFERENCES clinical.Procedure(procedure_id),
 
     CHECK (actual_duration > 0),
     CHECK (actual_cost >= 0)
 );
 
 
--- 15. PRESCRIPTION
+-- ============================================================
+-- 17. PRESCRIPTION
+-- ============================================================
 
-CREATE TABLE Prescription (
+CREATE TABLE clinical.Prescription (
     prescription_id BIGINT PRIMARY KEY,
     encounter_id BIGINT NOT NULL,
     prescribed_at TIMESTAMPTZ NOT NULL,
@@ -292,13 +375,15 @@ CREATE TABLE Prescription (
     general_instructions TEXT,
 
     FOREIGN KEY (encounter_id)
-        REFERENCES Encounter(encounter_id)
+        REFERENCES clinical.Encounter(encounter_id)
 );
 
 
--- 16. PRESCRIPTION_ITEMS
 
-CREATE TABLE Prescription_items (
+-- 18. PRESCRIPTION_ITEMS: Associative table: Prescription and Medication (N:N)
+
+
+CREATE TABLE clinical.Prescription_items (
     prescription_item_id BIGINT PRIMARY KEY,
     prescription_id BIGINT NOT NULL,
     medication_id BIGINT NOT NULL,
@@ -309,11 +394,12 @@ CREATE TABLE Prescription_items (
     quantity NUMERIC(12, 2),
 
     FOREIGN KEY (prescription_id)
-        REFERENCES Prescription(prescription_id),
+        REFERENCES clinical.Prescription(prescription_id),
 
     FOREIGN KEY (medication_id)
-        REFERENCES Medication(medication_id),
+        REFERENCES clinical.Medication(medication_id),
 
     CHECK (duration_days > 0),
     CHECK (quantity > 0)
 );
+
